@@ -232,6 +232,8 @@
     overflow: hidden; position: relative;
     transition: transform .5s ease;
   }
+  /* Miniaturas WebP: el <picture> ocupa el mismo espacio que la imagen */
+  .work-img picture, .install-img picture, .bio-photo picture { display: block; width: 100%; height: 100%; }
   .work-img img {
     width: 100%; height: 100%;
     object-fit: contain;
