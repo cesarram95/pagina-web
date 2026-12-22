@@ -2,6 +2,8 @@ const modal = document.getElementById('imageModal');
   const modalImage = document.getElementById('modalImage');
   const modalCaption = document.getElementById('modalCaption');
   const modalOverlay = document.querySelector('.modal-overlay');
+  const modalClose = document.getElementById('modalClose');
+  let lastFocused = null;
 
   function openModal(imageUrl, caption, copyright) {
     modalImage.src = imageUrl;
@@ -15,17 +17,50 @@ const modal = document.getElementById('imageModal');
       copyrightEl.textContent = '';
       copyrightEl.style.display = 'none';
     }
-    modal.classList.add('active');
+    if (!isOpen()) {
+      lastFocused = document.activeElement;
+      modal.classList.add('active');
+      document.documentElement.classList.add('modal-open');
+      modalClose.focus({preventScroll: true});
+    }
+  }
+
+  function isOpen() {
+    return modal.classList.contains('active');
   }
 
   function closeModal() {
+    if (!isOpen()) return;
     modal.classList.remove('active');
+    document.documentElement.classList.remove('modal-open');
+    if (lastFocused) lastFocused.focus({preventScroll: true});
   }
 
   modalOverlay.addEventListener('click', closeModal);
+  modalClose.addEventListener('click', closeModal);
 
   document.addEventListener('keydown', (e) => {
+    if (!isOpen()) return;
     if (e.key === 'Escape') closeModal();
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); showImage(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); showImage(1); }
+  });
+
+  // Deslizar con un dedo. Se ignora si hay dos dedos o si la página está ampliada
+  let touchStart = null;
+  modal.addEventListener('touchstart', (e) => {
+    const zoomed = window.visualViewport && window.visualViewport.scale > 1.05;
+    touchStart = (e.touches.length === 1 && !zoomed)
+      ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
+  }, {passive: true});
+  modal.addEventListener('touchcancel', () => { touchStart = null; });
+  modal.addEventListener('touchend', (e) => {
+    if (!touchStart) return;
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) showImage(dx < 0 ? 1 : -1);
   });
 
   function getImgUrl(el) {
@@ -95,19 +130,23 @@ const modal = document.getElementById('imageModal');
     }
   }
 
-  document.getElementById('modalPrev').addEventListener('click', () => {
-    if (currentImageIndex > 0) {
-      currentImageIndex--;
-      openModalForElement(allImageElements[currentImageIndex].element);
-    }
-  });
+  function showImage(step) {
+    const target = allImageElements[currentImageIndex + step];
+    if (target) openModalForElement(target.element);
+  }
 
-  document.getElementById('modalNext').addEventListener('click', () => {
-    if (currentImageIndex < allImageElements.length - 1) {
-      currentImageIndex++;
-      openModalForElement(allImageElements[currentImageIndex].element);
-    }
-  });
+  // Descarga la foto anterior y la siguiente para que el cambio sea inmediato
+  function preloadNeighbours() {
+    [1, -1].forEach(step => {
+      const item = allImageElements[currentImageIndex + step];
+      const url = item && getImgUrl(item.element);
+      if (url) new Image().src = url;
+    });
+  }
+  modalImage.addEventListener('load', () => { if (isOpen()) preloadNeighbours(); });
+
+  document.getElementById('modalPrev').addEventListener('click', () => showImage(-1));
+  document.getElementById('modalNext').addEventListener('click', () => showImage(1));
 
   // Update click handlers to use new navigation system
   document.querySelectorAll('.work-img').forEach(img => {
