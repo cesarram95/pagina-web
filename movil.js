@@ -1,0 +1,208 @@
+/* Versión para teléfono. No contiene textos: los lee de las seis páginas de la web,
+   así que cualquier cambio en ellas aparece también aquí. En pantallas grandes no hace nada. */
+(function () {
+  const root = document.documentElement;
+  if (!root.classList.contains('m')) return;
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const txt = (el, s) => { const n = s ? el.querySelector(s) : el; return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; };
+  const ic = {
+    r: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
+    l: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>',
+    u: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>',
+    d: '<svg viewBox="0 0 24 24" stroke-width="1.1" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M8.5 13.5 12 17l3.5-3.5"/></svg>'
+  };
+  const PAGES = [
+    ['works', 'Works', '/'], ['inst', 'Installation Views', '/installations/'], ['cv', 'CV', '/cv/'],
+    ['bio', 'Bio', '/bio/'], ['press', 'Press', '/press/'], ['contact', 'Contact', '/contact/']
+  ];
+  const DATA = {}, TITLES = {};
+
+  /* ── Leer el contenido de cada página ── */
+  const photo = box => {
+    const img = box.querySelector('img'), src = box.querySelector('source');
+    return {src: img.getAttribute('src'), set: src ? src.getAttribute('srcset') : '', w: img.getAttribute('width'), h: img.getAttribute('height'), alt: img.getAttribute('alt') || ''};
+  };
+  const picture = (d, sizes, cls, eager) => `<picture>${d.set ? `<source type="image/webp" srcset="${esc(d.set)}" sizes="${sizes}">` : ''}<img${cls ? ` class="${cls}"` : ''} loading="${eager ? 'eager' : 'lazy'}" decoding="async" src="${esc(d.src)}" width="${d.w}" height="${d.h}" alt="${esc(d.alt)}"></picture>`;
+  const pic = (d, set, i) => `<button data-set="${set}" data-i="${i}" aria-label="Enlarge: ${esc(d.title)}, ${esc(d.year)}">${picture(d, 'calc(100vw - 48px)', 'shot')}</button>`;
+  const head = d => `<b><em>${esc(d.title)}</em>, ${esc(d.year)}</b>${d.lines.map(esc).join('<br>')}`;
+  const cap = d => `<p class="cap">${head(d)}</p>`;
+  const set = (s, on) => { s.classList.toggle('open', on); s.querySelector('[aria-expanded]').setAttribute('aria-expanded', on); s.querySelector('.panel>div').inert = !on; };
+
+  const READ = {
+    works(d) {
+      DATA.works = [...d.querySelectorAll('.works .work')].map(a => ({
+        ...photo(a), title: txt(a, '.title-line em'), year: txt(a, '.title-line').split(', ').pop(),
+        lines: [txt(a, '.medium'), txt(a, '.dims')].filter(Boolean), c: a.dataset.copyright || ''
+      }));
+      return DATA.works.map((x, i) => `<article class="work">${pic(x, 'works', i)}${cap(x)}</article>`).join('');
+    },
+    inst(d) {
+      DATA.inst = [...d.querySelectorAll('.install-item')].map(a => {
+        const p = txt(a, '.cap').split(' · ');
+        return {...photo(a), title: p[0], year: p[p.length - 1], lines: [p.slice(1, -1).join(' · ')], c: a.dataset.copyright || ''};
+      });
+      // Las imágenes seguidas de una misma exposición comparten descripción; el orden no cambia
+      const groups = [];
+      DATA.inst.forEach((x, i) => {
+        const k = x.title + x.year, g = groups[groups.length - 1];
+        if (g && g.k === k) g.n.push(i); else groups.push({k, x, n: [i]});
+      });
+      return groups.map(g => `<article class="work">${g.n.map(i => pic(DATA.inst[i], 'inst', i)).join('')}${cap(g.x)}</article>`).join('');
+    },
+    cv(d) {
+      const dl = [...d.querySelectorAll('#cv > a.more')].map(a => `<a target="_blank" rel="noopener" href="${esc(a.getAttribute('href'))}">${esc(txt(a).replace(/\s*(\(PDF\))?\s*→?$/, ''))}</a>`).join('');
+      const subs = [...d.querySelectorAll('.cv-subsection')].map(s => `<h3>${esc(txt(s, '.cv-subtitle'))}</h3><ul class="kids">${[...s.querySelectorAll('li')].map(l => `<li class="row">${ic.r}<em>${esc(txt(l, '.title'))}</em>, ${esc(txt(l, '.year'))}<small>${esc(txt(l, '.venue'))}<br>${esc(txt(l, '.tag'))}</small></li>`).join('')}</ul>`).join('');
+      return `<div class="cv"><div class="dl">${dl}</div>${subs}</div>`;
+    },
+    bio(d) {
+      const box = d.querySelector('.bio-photo');
+      return `<div class="bio">${[...d.querySelectorAll('.bio-text p')].map(p => `<p>${p.innerHTML}</p>`).join('')}<figure>${picture(photo(box), '66vw')}<figcaption>${esc(txt(box, '.credit'))}</figcaption></figure></div>`;
+    },
+    press(d) {
+      const years = new Map();
+      d.querySelectorAll('.press-list a').forEach(a => {
+        const [y, by, ...t] = txt(a).split(' — '), u = a.getAttribute('href'), title = t.join(' — ');
+        if (!years.has(y)) years.set(y, []);
+        years.get(y).push(`<li><a class="row" href="${esc(u)}" target="_blank" rel="noopener">${ic.r}${title ? `<em>${esc(title)}</em> ` : ''}${esc(by)}<br><span class="k">${/\.pdf$/.test(u) ? 'Open PDF' : 'Visit website'}</span></a></li>`);
+      });
+      return [...years].map(([y, li], n) => `<div class="grp${n ? '' : ' open'}"><button class="tog" aria-expanded="${!n}"><i>${ic.r}</i><span>${esc(y)}</span></button><div class="panel"><div${n ? ' inert' : ''}><div class="kids"><ul>${li.join('')}</ul></div></div></div></div>`).join('');
+    },
+    contact(d) {
+      const a = d.querySelector('.big-mail'), r = s => [...s].reverse().join('');
+      const mail = r(a.dataset.u) + '@' + r(a.dataset.d), ig = d.querySelector('.sidebar .ig').getAttribute('href');
+      return `<div class="contact"><h3>${d.querySelector('.contact-block h3').innerHTML}</h3><div class="dl"><a href="mailto:${esc(mail)}">${esc(mail)}</a><a target="_blank" rel="noopener" href="${esc(ig)}">Instagram</a></div></div>`;
+    }
+  };
+
+  const path = location.pathname.replace(/index\.html$/, '');
+  const here = (PAGES.find(p => p[2] === path) || PAGES[0])[0];
+  let layer, foot;
+  try {
+    TITLES[here] = document.title;
+    const first = READ[here](document);
+    foot = txt(document, '.colofon');
+    layer = document.createElement('div');
+    layer.id = 'movil';
+    layer.innerHTML = `<main><div class="hero"><h1>César Augusto <br>Ramírez</h1></div><div id="secs">${PAGES.map(([id, t, u]) =>
+      `<section id="s-${id}"><h2 class="band"><a role="button" href="${u}" aria-expanded="false" aria-controls="p-${id}"><span>${t}</span><span class="ar">${ic.d}</span></a></h2><div class="panel" id="p-${id}"><div inert><div class="in">${id === here ? first : ''}</div></div></div></section>`).join('')}</div></main>
+<footer>${esc(foot)}</footer>
+<button class="up" id="up" aria-label="Back to top">${ic.u}</button>
+<div class="view" id="view" role="dialog" aria-modal="true" aria-label="Image viewer"><div class="top"><span id="vN"></span><div class="ctrl"><button class="dot" id="vP" aria-label="Previous">${ic.l}</button><button class="dot" id="vX" aria-label="Next">${ic.r}</button><button class="pill" id="vC">Close</button></div></div><div class="track" id="track"></div><div class="cap" id="vCap" aria-live="polite"></div></div>`;
+  } catch (e) { window.sinMovil(); throw e; } // si algo falla, se ve la web de siempre
+  document.body.replaceChildren(layer);
+
+  /* ── Las otras cinco páginas se piden en segundo plano ── */
+  const ready = {[here]: Promise.resolve()};
+  const load = id => ready[id] || (ready[id] = fetch(PAGES.find(p => p[0] === id)[2]).then(r => {
+    if (!r.ok) throw Error(r.status);
+    return r.text();
+  }).then(h => {
+    const d = new DOMParser().parseFromString(h, 'text/html');
+    const html = READ[id](d);
+    TITLES[id] = d.title;
+    $(`#p-${id} .in`).innerHTML = html;
+  }).catch(e => { delete ready[id]; throw e; }));
+  const loadAll = () => PAGES.forEach(p => load(p[0]).catch(() => {}));
+  if (document.readyState === 'complete') setTimeout(loadAll, 200); else addEventListener('load', () => setTimeout(loadAll, 200));
+
+  /* ── Desplazamiento que persigue un destino que se mueve ── */
+  let raf = 0;
+  const stop = () => cancelAnimationFrame(raf);
+  ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, stop, {passive: true}));
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function glide(target, ms = 520) {
+    stop();
+    const y0 = scrollY, t0 = performance.now(), max = () => root.scrollHeight - innerHeight;
+    if (calm || document.hidden) return setTimeout(() => scrollTo(0, target()), 0);
+    const f = t => {
+      const p = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - Math.pow(1 - p, 3);
+      scrollTo(0, y0 + (Math.min(target(), max()) - y0) * e);
+      if (p < 1) raf = requestAnimationFrame(f);
+    };
+    raf = requestAnimationFrame(f);
+  }
+
+  /* ── Pestañas ── */
+  const sec = id => $('#s-' + id), topOf = s => s.offsetTop;
+  let cur = null, want = null;
+  function instantly(s, fn) { s.classList.add('now'); fn(); s.offsetHeight; s.classList.remove('now'); }
+  function address(id) {
+    history.replaceState(history.state, '', PAGES.find(p => p[0] === id)[2]);
+    if (TITLES[id]) document.title = TITLES[id];
+  }
+  function close() {
+    const s = cur; cur = want = null;
+    if (scrollY > topOf(s)) scrollTo(0, topOf(s));
+    set(s, false);
+  }
+  async function open(id) {
+    want = id;
+    try { await load(id); } catch (e) { location.href = PAGES.find(p => p[0] === id)[2]; return; }
+    if (want !== id) return; // mientras cargaba se tocó otra pestaña
+    const s = sec(id);
+    if (cur && cur !== s) {
+      const o = cur, y = s.getBoundingClientRect().top;
+      instantly(o, () => set(o, false));
+      scrollBy(0, s.getBoundingClientRect().top - y);
+    }
+    cur = s; set(s, true); address(id); glide(() => topOf(s));
+  }
+  // Works es la portada y se muestra cerrada; las demás direcciones llegan con su pestaña abierta
+  if (here !== 'works') { cur = sec(here); want = here; instantly(cur, () => set(cur, true)); }
+
+  $('#secs').addEventListener('click', e => {
+    const b = e.target.closest('.band a');
+    if (b) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const s = b.closest('section');
+      return cur === s ? close() : open(s.id.slice(2));
+    }
+    const t = e.target.closest('.tog');
+    if (t) { const g = t.parentNode; return set(g, !g.classList.contains('open')); }
+    const p = e.target.closest('[data-set]');
+    if (p) view(p.dataset.set, +p.dataset.i, p);
+  });
+  $('#secs').addEventListener('keydown', e => { if (e.key === ' ' && e.target.closest('.band a')) { e.preventDefault(); e.target.click(); } });
+  $('#up').onclick = () => glide(() => 0); // solo sube; la pestaña sigue abierta
+  const seen = () => $('#up').classList.toggle('on', scrollY > 240);
+  addEventListener('scroll', seen, {passive: true}); seen();
+
+  /* ── Visor ── */
+  let list = null, n = 0, from = null;
+  const T = $('#track'), V = $('#view'), isOn = () => V.classList.contains('on');
+  const lock = () => { root.classList.toggle('lock', isOn()); $('#movil main').inert = $('#up').inert = isOn(); };
+  function view(k, i, el) {
+    list = DATA[k]; from = el;
+    T.innerHTML = list.map(d => `<div class="slide">${picture(d, '100vw')}</div>`).join('');
+    V.classList.add('on'); lock();
+    T.scrollLeft = i * T.clientWidth; n = -1; label(i);
+    $('#vC').focus({preventScroll: true});
+    history.pushState({v: 1}, '');
+  }
+  function label(i) {
+    if (i === n || !list[i]) return;
+    n = i; const d = list[i];
+    $('#vN').textContent = `${i + 1} / ${list.length}`;
+    $('#vCap').innerHTML = `${head(d)}<small>${esc(d.c)}</small>`;
+    $('#vP').style.opacity = i ? 1 : .3; $('#vX').style.opacity = i < list.length - 1 ? 1 : .3;
+  }
+  T.addEventListener('scroll', () => { if (isOn()) label(Math.round(T.scrollLeft / T.clientWidth)); }, {passive: true});
+  addEventListener('resize', () => { if (isOn()) T.scrollLeft = n * T.clientWidth; });
+  const step = d => T.scrollTo({left: Math.max(0, Math.min(list.length - 1, n + d)) * T.clientWidth, behavior: calm ? 'auto' : 'smooth'});
+  $('#vP').onclick = () => step(-1); $('#vX').onclick = () => step(1);
+  const hide = () => { if (!isOn()) return; V.classList.remove('on'); lock(); if (from) from.focus({preventScroll: true}); };
+  $('#vC').onclick = () => history.back();
+  addEventListener('popstate', hide);
+  addEventListener('keydown', e => {
+    if (!isOn()) return;
+    if (e.key === 'Escape') history.back();
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+  if (history.state && history.state.v) history.replaceState(null, '');
+
+  root.classList.add('listo');
+})();

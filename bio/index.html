@@ -21,7 +21,20 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&amp;family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
-<link href="/styles.css?v=2" rel="stylesheet"/>
+<link href="/styles.css?v=2" id="css-web" rel="stylesheet"/>
+<link href="/movil.css?v=1" media="only screen and (max-width: 700px), only screen and (max-height: 500px) and (pointer: coarse)" rel="stylesheet"/>
+<script>
+// Teléfono: activa la versión móvil (movil.css + movil.js). Si falla, se ve la web de siempre
+(function(){
+  var q=matchMedia('only screen and (max-width: 700px), only screen and (max-height: 500px) and (pointer: coarse)');
+  var h=document.documentElement, web=document.getElementById('css-web');
+  window.sinMovil=function(){h.classList.remove('m');web.media='all';};
+  if(q.matches){h.classList.add('m');web.media='not all';}
+  var cambia=function(){if(!matchMedia('print').matches&&q.matches!==h.classList.contains('m'))location.reload();};
+  if(q.addEventListener)q.addEventListener('change',cambia);
+})();
+</script>
+<script defer onerror="sinMovil()" src="/movil.js?v=1"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",

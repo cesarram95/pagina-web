@@ -1,0 +1,97 @@
+/* Versión para teléfono: solo actúa cuando <html> lleva la clase "m" (la pone el script de la cabecera). Ver movil.js */
+html.m:not(.listo) body{visibility:hidden}
+html.m{
+  --ink:#141414; --ink-2:#5c5c5c; --paper:#fff; --line:#141414;
+  --bar:calc(60px + env(safe-area-inset-top)); --x:20px;
+  --ease:cubic-bezier(.22,.8,.24,1);
+}
+.m *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html.m{-webkit-text-size-adjust:100%;overflow-anchor:none}
+.m body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.65 "Libre Baskerville",Baskerville,Georgia,serif;-webkit-font-smoothing:antialiased}
+html.m.lock{overflow:hidden}
+.m button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;touch-action:manipulation}
+.m a{color:inherit;text-decoration:none}
+.m h1,.m h2,.m h3,.m p,.m ul{margin:0;padding:0;font-weight:400}
+.m ul{list-style:none}
+.m img{display:block;width:100%;height:auto}
+.m :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.m svg{display:block;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+
+/* Botón para subir */
+.m .up{position:fixed;z-index:20;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s var(--ease),visibility 0s .25s}
+.m .up.on{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s var(--ease)}
+.m .up svg{width:20px;height:20px}
+.m .ctrl{display:flex;gap:5px}
+.m .pill,.m .dot{height:36px;border-radius:18px;background:var(--ink);color:#fff;position:relative;transition:transform .15s}
+.m .pill::after,.m .dot::after{content:"";position:absolute;inset:-5px -3px}
+.m .pill{padding:0 17px 1px;font-size:14px}
+.m .dot{width:36px;display:grid;place-items:center}
+.m .dot svg{width:16px;height:16px}
+.m .pill:active,.m .dot:active,.m .up.on:active{transform:scale(.95)}
+
+/* Portada */
+.m .hero{padding:calc(22px + env(safe-area-inset-top)) var(--x) 34px}
+.m .hero h1{font-size:clamp(38px,11.8vw,58px);line-height:1.08;letter-spacing:-.045em;margin-left:-.045em}
+
+/* Bandas */
+.m .band{position:sticky;top:0;z-index:10;background:var(--paper);border-top:1px solid var(--line)}
+.m #secs{border-bottom:1px solid var(--line)}
+.m .open>.band{box-shadow:0 1px 0 var(--line)}
+.m .band a{width:100%;min-height:54px;padding:8px var(--x) 9px;display:flex;align-items:center;gap:9px;font-size:23px;line-height:1.2;letter-spacing:-.035em}
+.m .band a:focus-visible{outline-offset:-5px}
+.m .band .ar{width:21px;height:21px;margin:3px 0 0 3px;flex:none;transition:transform .4s var(--ease)}
+.m .band .ar svg{width:100%;height:100%}
+.m .open>.band .ar{transform:rotate(180deg)}
+.m .panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.m .panel>div{overflow:hidden;min-height:0;opacity:0;transition:opacity .3s}
+.m .open>.panel{grid-template-rows:1fr}
+.m .open>.panel>div{opacity:1}
+.m .now .panel,.m .now .panel>div{transition:none}
+.m .in{padding:26px var(--x) 52px}
+
+/* Obras */
+.m .work+.work{margin-top:46px}
+.m .work button{display:block;width:100%}
+.m .work button+button{margin-top:10px}
+.m .shot{background:#f3f3f1}
+.m .cap{margin-top:13px;line-height:1.55;font-size:14px;color:var(--ink-2)}
+.m .cap b{display:block;font-weight:400;font-size:17px;line-height:1.4;color:var(--ink);letter-spacing:-.015em;margin-bottom:3px;text-wrap:balance}
+
+/* Listas con flechas */
+.m .tog{display:flex;gap:12px;width:100%;padding:8px 0;font-size:18px;line-height:1.4;letter-spacing:-.02em}
+.m .tog i{flex:none;width:21px;height:21px;margin-top:2px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;transition:transform .3s var(--ease)}
+.m .tog i svg{width:12px;height:12px}
+.m .grp.open>.tog i{transform:rotate(90deg)}
+.m .grp .panel .kids{padding:6px 0 22px 33px}
+.m .kids li+li{margin-top:17px}
+.m .row{position:relative;display:block;line-height:1.55}
+.m .row>svg{position:absolute;left:-23px;top:6px;width:13px;height:13px}
+.m .row .k,.m .dl a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.m .row small{display:block;font-size:14px;color:var(--ink-2)}
+.m .dl{display:grid;gap:4px;justify-items:start}
+.m .cv .dl{margin:-7px 0 22px}
+.m .cv h3{font-size:18px;line-height:1.4;letter-spacing:-.02em;padding:8px 0 10px}
+.m .cv .kids{padding:0 0 24px 23px}
+.m .contact .dl{margin-top:26px}
+.m .dl a{padding:7px 0}
+
+.m .bio p+p{margin-top:18px}
+.m .bio figure{margin:34px auto 0;width:66%;text-align:center}
+.m .bio figcaption{font-size:13px;color:var(--ink-2);margin-top:8px}
+.m .contact h3{font-size:27px;line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
+
+.m footer{font-style:italic;padding:26px 84px calc(36px + env(safe-area-inset-bottom)) var(--x);font-size:13px;color:var(--ink-2)}
+
+/* Visor */
+.m .view{position:fixed;inset:0;z-index:50;background:var(--paper);display:none;flex-direction:column}
+.m .view.on{display:flex;animation:m-in .25s}
+@keyframes m-in{from{opacity:0}}
+.m .view .top{height:var(--bar);padding:env(safe-area-inset-top) var(--x) 0;display:flex;align-items:center;justify-content:space-between;flex:none;font-size:14px;font-variant-numeric:tabular-nums}
+.m .track{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.m .track::-webkit-scrollbar{display:none}
+.m .slide{flex:0 0 100%;padding:0 var(--x);scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;min-height:0;height:100%}
+.m .slide picture{display:contents}
+.m .slide img{width:100%;height:100%;object-fit:contain;min-height:0}
+.m .view .cap{flex:none;margin:0;min-height:158px;padding:16px var(--x) calc(18px + env(safe-area-inset-bottom))}
+.m .view .cap small{display:block;font-size:13px;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.m *,.m *::before,.m *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
