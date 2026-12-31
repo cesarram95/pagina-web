@@ -127,30 +127,55 @@
   /* ── Pestañas ── */
   const sec = id => $('#s-' + id), topOf = s => s.offsetTop;
   let cur = null, want = null;
-  function instantly(s, fn) { s.classList.add('now'); fn(); s.offsetHeight; s.classList.remove('now'); }
+  // Movimiento ligero: la página ya está colocada y solo se desliza y aclara lo que cabe en pantalla.
+  // Nunca se anima la altura (Works mide más de 30 pantallas) ni el bloque entero
+  const EASE = 'cubic-bezier(.22,.8,.24,1)';
+  let moving = [];
+  const still = () => { moving.forEach(a => a.cancel()); moving = []; };
+  function move(els, dy, fade, ms) {
+    if (calm) return;
+    const boxes = els.map(e => e.getBoundingClientRect());
+    els.forEach((e, i) => {
+      if (boxes[i].bottom < 0 || boxes[i].top > innerHeight) return;
+      const from = {transform: `translateY(${dy}px)`}, to = {transform: 'none'};
+      if (fade) { from.opacity = 0; to.opacity = 1; }
+      moving.push(e.animate([from, to], {duration: ms, easing: EASE}));
+    });
+  }
+  const after = s => { const r = []; while ((s = s.nextElementSibling)) r.push(s); return r.concat($('#movil footer')); };
+  // Aplica un cambio y hace que la banda tocada viaje desde donde estaba hasta su nuevo sitio
+  function shift(s, change) {
+    const band = s.querySelector('.band'), y = band.getBoundingClientRect().top;
+    still(); change();
+    let dy = Math.round(y - band.getBoundingClientRect().top);
+    if (Math.abs(dy) > innerHeight) dy = 10; // la banda no estaba a la vista: solo un leve deslizamiento
+    if (dy) move([band], dy, false, 280);
+    move([...(s.classList.contains('open') ? s.querySelector('.in').children : []), ...after(s)], dy || 10, true, 280);
+  }
   function address(id) {
     history.replaceState(history.state, '', PAGES.find(p => p[0] === id)[2]);
     if (TITLES[id]) document.title = TITLES[id];
   }
   function close() {
     const s = cur; cur = want = null;
-    if (scrollY > topOf(s)) scrollTo(0, topOf(s));
-    set(s, false);
+    stop();
+    shift(s, () => { if (scrollY > topOf(s)) scrollTo(0, topOf(s)); set(s, false); });
   }
   async function open(id) {
     want = id;
     try { await load(id); } catch (e) { location.href = PAGES.find(p => p[0] === id)[2]; return; }
     if (want !== id) return; // mientras cargaba se tocó otra pestaña
     const s = sec(id);
-    if (cur && cur !== s) {
-      const o = cur, y = s.getBoundingClientRect().top;
-      instantly(o, () => set(o, false));
-      scrollBy(0, s.getBoundingClientRect().top - y);
-    }
-    cur = s; set(s, true); address(id); glide(() => topOf(s));
+    stop();
+    shift(s, () => {
+      if (cur && cur !== s) set(cur, false);
+      set(s, true);
+      scrollTo(0, topOf(s));
+    });
+    cur = s; address(id);
   }
   // Works es la portada y se muestra cerrada; las demás direcciones llegan con su pestaña abierta
-  if (here !== 'works') { cur = sec(here); want = here; instantly(cur, () => set(cur, true)); }
+  if (here !== 'works') { cur = sec(here); want = here; set(cur, true); }
 
   $('#secs').addEventListener('click', e => {
     const b = e.target.closest('.band a');
@@ -161,7 +186,11 @@
       return cur === s ? close() : open(s.id.slice(2));
     }
     const t = e.target.closest('.tog');
-    if (t) { const g = t.parentNode; return set(g, !g.classList.contains('open')); }
+    if (t) {
+      const g = t.parentNode, on = !g.classList.contains('open');
+      still(); set(g, on);
+      return move([...(on ? g.querySelectorAll('.kids') : []), ...after(g).slice(0, -1), ...after(g.closest('section'))], on ? -8 : 8, true, 200);
+    }
     const p = e.target.closest('[data-set]');
     if (p) view(p.dataset.set, +p.dataset.i, p);
   });

@@ -42,11 +42,9 @@ html.m.lock{overflow:hidden}
 .m .band .ar{width:21px;height:21px;margin:3px 0 0 3px;flex:none;transition:transform .4s var(--ease)}
 .m .band .ar svg{width:100%;height:100%}
 .m .open>.band .ar{transform:rotate(180deg)}
-.m .panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
-.m .panel>div{overflow:hidden;min-height:0;opacity:0;transition:opacity .3s}
-.m .open>.panel{grid-template-rows:1fr}
-.m .open>.panel>div{opacity:1}
-.m .now .panel,.m .now .panel>div{transition:none}
+/* Abre y cierra de golpe; el movimiento lo pone movil.js solo con transform y opacity */
+.m .panel{display:none}
+.m .open>.panel{display:block}
 .m .in{padding:26px var(--x) 52px}
 
 /* Obras */
