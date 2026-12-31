@@ -13,6 +13,7 @@
     u: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>',
     d: '<svg viewBox="0 0 24 24" stroke-width="1.1" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M8.5 13.5 12 17l3.5-3.5"/></svg>'
   };
+  ic.ig = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg>';
   const PAGES = [
     ['works', 'Works', '/'], ['inst', 'Installation Views', '/installations/'], ['cv', 'CV', '/cv/'],
     ['bio', 'Bio', '/bio/'], ['press', 'Press', '/press/'], ['contact', 'Contact', '/contact/']
@@ -71,8 +72,8 @@
     },
     contact(d) {
       const a = d.querySelector('.big-mail'), r = s => [...s].reverse().join('');
-      const mail = r(a.dataset.u) + '@' + r(a.dataset.d), ig = d.querySelector('.sidebar .ig').getAttribute('href');
-      return `<div class="contact"><h3>${d.querySelector('.contact-block h3').innerHTML}</h3><div class="dl"><a href="mailto:${esc(mail)}">${esc(mail)}</a><a target="_blank" rel="noopener" href="${esc(ig)}">Instagram</a></div></div>`;
+      const mail = r(a.dataset.u) + '@' + r(a.dataset.d);
+      return `<div class="contact"><h3>${d.querySelector('.contact-block h3').innerHTML}</h3><div class="dl"><a href="mailto:${esc(mail)}">${esc(mail)}</a></div></div>`;
     }
   };
 
@@ -83,11 +84,12 @@
     TITLES[here] = document.title;
     const first = READ[here](document);
     foot = txt(document, '.colofon');
+    const ig = $('.sidebar .ig');
     layer = document.createElement('div');
     layer.id = 'movil';
     layer.innerHTML = `<div id="roll"><main><div class="hero"><h1>César Augusto <br>Ramírez</h1></div><div id="secs">${PAGES.map(([id, t, u]) =>
       `<section id="s-${id}"><h2 class="band"><a role="button" href="${u}" aria-expanded="false" aria-controls="p-${id}"><span>${t}</span><span class="ar">${ic.d}</span></a></h2><div class="panel" id="p-${id}"><div inert><div class="in">${id === here ? first : ''}</div></div></div></section>`).join('')}</div></main>
-<footer>${esc(foot)}</footer></div>
+<footer>${ig ? `<a class="ig" aria-label="Instagram" target="_blank" rel="noopener" href="${esc(ig.getAttribute('href'))}">${ic.ig}</a>` : ''}${esc(foot)}</footer></div>
 <button class="up" id="up" aria-label="Back to top">${ic.u}</button>
 <div class="view" id="view" role="dialog" aria-modal="true" aria-label="Image viewer"><div class="top"><span id="vN"></span><div class="ctrl"><button class="dot" id="vP" aria-label="Previous">${ic.l}</button><button class="dot" id="vX" aria-label="Next">${ic.r}</button><button class="pill" id="vC">Close</button></div></div><div class="track" id="track"></div><div class="cap" id="vCap" aria-live="polite"></div></div>`;
   } catch (e) { window.sinMovil(); throw e; } // si algo falla, se ve la web de siempre
